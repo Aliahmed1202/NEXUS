@@ -5,6 +5,7 @@ import Link from 'next/link';
 import React, { useEffect, useState } from 'react';
 import { EmptyState, Panel, RenderingBadge, StatusBadge } from '../../components/ui/Cards';
 import { API_BASE_URL, apiFetch } from '../../lib/api';
+import { useAuthStore } from '../../store/auth.store';
 
 const CityMap = dynamic(
   () => import('../../components/geo/CityMap').then((m) => m.CityMap),
@@ -13,6 +14,7 @@ const CityMap = dynamic(
 
 export default function GeoLiveMapPage() {
   const queryClient = useQueryClient();
+  const accessToken = useAuthStore((s) => s.accessToken);
   const [name, setName] = useState('');
   const [zoneId, setZoneId] = useState('ZONE-01');
   const [lng, setLng] = useState(31.2357);
@@ -22,7 +24,8 @@ export default function GeoLiveMapPage() {
   const [geoEvents, setGeoEvents] = useState<string[]>([]);
 
   useEffect(() => {
-    const streamUrl = `${API_BASE_URL.replace(/\/api\/v1$/, '')}/api/v1/locations/events/stream`;
+    if (!accessToken) return;
+    const streamUrl = `${API_BASE_URL.replace(/\/api\/v1$/, '')}/api/v1/locations/events/stream?token=${encodeURIComponent(accessToken)}`;
     const es = new EventSource(streamUrl);
     es.onopen = () => setSseConnected(true);
     es.onerror = () => setSseConnected(false);
@@ -32,7 +35,7 @@ export default function GeoLiveMapPage() {
       void queryClient.invalidateQueries({ queryKey: ['geo-locations'] });
     });
     return () => es.close();
-  }, [queryClient]);
+  }, [queryClient, accessToken]);
 
   const locationsQuery = useQuery({
     queryKey: ['geo-locations'],

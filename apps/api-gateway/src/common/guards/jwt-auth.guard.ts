@@ -30,14 +30,18 @@ export class JwtAuthGuard implements CanActivate {
 
     const req = context.switchToHttp().getRequest<Request & { user?: JwtUserPayload }>();
     const authHeader = req.headers.authorization;
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    const queryToken = typeof req.query?.token === 'string' ? req.query.token.trim() : '';
+    const token =
+      authHeader && authHeader.startsWith('Bearer ')
+        ? authHeader.slice(7).trim()
+        : queryToken;
+
+    if (!token) {
       throw new UnauthorizedException({
         code: 'MISSING_AUTH_TOKEN',
         message: 'Bearer authentication token is required.',
       });
     }
-
-    const token = authHeader.slice(7).trim();
     try {
       const payload = await this.jwtService.verifyAsync<JwtUserPayload>(token, {
         secret: this.configService.getOrThrow<string>('JWT_SECRET'),

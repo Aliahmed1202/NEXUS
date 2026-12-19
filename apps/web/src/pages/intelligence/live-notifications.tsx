@@ -9,11 +9,14 @@ import { useAuthStore } from '../../store/auth.store';
 export default function LiveNotificationsPage() {
   const queryClient = useQueryClient();
   const userId = useAuthStore((s) => s.user?.id);
+  const accessToken = useAuthStore((s) => s.accessToken);
   const [sseConnected, setSseConnected] = useState(false);
 
   useEffect(() => {
-    const query = userId ? `?userId=${encodeURIComponent(userId)}` : '';
-    const es = new EventSource(`${API_BASE_URL}/notifications/stream${query}`);
+    if (!accessToken) return;
+    const params = new URLSearchParams({ token: accessToken });
+    if (userId) params.set('userId', userId);
+    const es = new EventSource(`${API_BASE_URL}/notifications/stream?${params.toString()}`);
     es.onopen = () => setSseConnected(true);
     es.onerror = () => setSseConnected(false);
     es.addEventListener('notification.created', () => {
@@ -21,7 +24,7 @@ export default function LiveNotificationsPage() {
       void queryClient.invalidateQueries({ queryKey: ['live-notifications'] });
     });
     return () => es.close();
-  }, [queryClient, userId]);
+  }, [queryClient, userId, accessToken]);
 
   const notificationsQuery = useQuery({
     queryKey: ['live-notifications'],
