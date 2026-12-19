@@ -12,7 +12,8 @@
     "test:integration": "jest --config tests/integration/jest.config.js",
     "format": "prettier --write \"**/*.{ts,tsx,js,json,md,yml,yaml}\"",
     "dev:auth": "pnpm --filter @nexus/auth-service start:dev",
-    "dev:gateway": "pnpm --filter @nexus/api-gateway start:dev"
+    "dev:gateway": "pnpm --filter @nexus/api-gateway start:dev",
+    "seed": "node tools/seed/seed-city.mjs"
   },
   "devDependencies": {
     "@types/jest": "^29.5.14",

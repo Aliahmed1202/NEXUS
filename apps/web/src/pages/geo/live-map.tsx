@@ -1,9 +1,15 @@
 import { LocationContract } from '@nexus/api-contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import React, { useEffect, useState } from 'react';
 import { EmptyState, Panel, RenderingBadge, StatusBadge } from '../../components/ui/Cards';
 import { API_BASE_URL, apiFetch } from '../../lib/api';
+
+const CityMap = dynamic(
+  () => import('../../components/geo/CityMap').then((m) => m.CityMap),
+  { ssr: false },
+);
 
 export default function GeoLiveMapPage() {
   const queryClient = useQueryClient();
@@ -70,6 +76,14 @@ export default function GeoLiveMapPage() {
           {geoEvents.length > 0 && <span className="ml-2 text-nexus-primary">({geoEvents.length} events)</span>}
         </div>
       </div>
+
+      <CityMap
+        markers={(locationsQuery.data ?? []).map((loc) => ({
+          id: loc.locationId,
+          name: loc.name,
+          coordinates: loc.coordinates.coordinates,
+        }))}
+      />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Panel title="Register City Location (GeoJSON [lng, lat])">

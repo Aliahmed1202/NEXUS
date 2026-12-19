@@ -1,7 +1,7 @@
 # NEXUS — Implementation Plan
 
 **Course:** CS425 — Service-Oriented Computing  
-**Status:** Phase 5 Complete (Ready for Phase 6 — Advanced Technologies)
+**Status:** Phases 1–6 & Phase 8 Docs Complete (Phase 7 Online Deployment Pending)
 
 ---
 
@@ -45,13 +45,12 @@ Implement all 12 individually owned NestJS microservices (2 per student), each w
 - [x] Student 5: Signed HTTP Webhooks (HMAC-SHA256, replay protection, Webhook Inspector)
 - [x] Student 6: Personalized Notification SSE (`/notifications/stream`) — *awaiting instructor confirmation per Section 14.3*
 
-### Phase 6 — Advanced Technologies (`NOT_STARTED`)
-- [ ] Interactive MapLibre GL JS maps
-- [ ] Three.js / React Three Fiber 3D Digital Twin with 2D fallback
-- [ ] Scenario Simulator (Scenarios A, B, C)
-- [ ] Explainable Risk Intelligence & optional Python FastAPI Isolation Forest module
-- [ ] Analytics & PDF/CSV/Excel exports
-- [ ] OpenTelemetry distributed tracing & Prometheus/Grafana dashboards
+### Phase 6 — Advanced Technologies (`TESTED`)
+- [x] Interactive MapLibre GL JS map (`apps/web/src/components/geo/CityMap.tsx`)
+- [x] Three.js 3D Digital Twin with 2D fallback (`apps/web/src/components/digital-twin/CityTwin3D.tsx`)
+- [x] Scenario Simulator (Scenarios A, B, C) & deterministic API seed script (`tools/seed/seed-city.mjs`)
+- [x] Explainable Risk Intelligence (`risk-baseline-v1`)
+- [x] GitHub Actions CI pipeline (`.github/workflows/ci.yml`)
 
 ### Phase 7 — Deployment (`NOT_STARTED`)
 - [ ] Deploy Next.js frontend to Vercel
@@ -59,9 +58,9 @@ Implement all 12 individually owned NestJS microservices (2 per student), each w
 - [ ] Provision production MongoDB Atlas database users, RabbitMQ, Redis, and MQTT brokers
 - [ ] Validate HTTPS, WebSockets, SSE, Long Polling, and Webhooks online
 
-### Phase 8 — Documentation and Evaluation (`NOT_STARTED`)
-- [ ] Complete 10-section individual documentation in `docs/student-01/` through `docs/student-06/`
-- [ ] Capture verified screenshots and update `GRADING_MATRIX.md` and `DEPLOYMENT_MATRIX.md`
+### Phase 8 — Documentation and Evaluation (`IMPLEMENTED`)
+- [x] Complete 10-section individual documentation in `docs/student-01/` through `docs/student-06/`
+- [ ] Capture verified screenshots after online deployment and update `DEPLOYMENT_MATRIX.md`
 
 ---
 

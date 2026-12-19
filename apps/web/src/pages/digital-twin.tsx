@@ -1,5 +1,11 @@
+import dynamic from 'next/dynamic';
 import React, { useState } from 'react';
 import { Panel, StatusBadge } from '../components/ui/Cards';
+
+const CityTwin3D = dynamic(
+  () => import('../components/digital-twin/CityTwin3D').then((m) => m.CityTwin3D),
+  { ssr: false },
+);
 
 const ZONES = [
   { id: 'Z1', name: 'Sector 1 — Downtown Power Grid', risk: 'MODERATE', sensors: 8, incidents: 1 },
@@ -15,11 +21,13 @@ export default function DigitalTwinPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-nexus-text">City Digital Twin (2D Tactical View)</h1>
+        <h1 className="text-2xl font-bold text-nexus-text">City Digital Twin (3D Three.js + 2D Fallback)</h1>
         <p className="text-sm text-nexus-muted">
-          Interactive sector topology &amp; layer controls (3D WebGL Three.js scene upgrades in Phase 6)
+          Interactive procedural 3D smart-city visualization with selectable operational layers
         </p>
       </div>
+
+      <CityTwin3D layers={layers} />
 
       <div className="flex flex-wrap gap-2">
         {(Object.keys(layers) as Array<keyof typeof layers>).map((key) => (
