@@ -4,7 +4,7 @@
 
 | # | Service | Owner | Target Platform | Public Base URL | Health Endpoint | Swagger Endpoint | Status | Required Env Var Names |
 |---:|---|---|---|---|---|---|---|---|
-| 1 | `web` (Next.js) | Shared | Vercel | `PENDING` | `N/A` | `N/A` | `PENDING` | `NEXT_PUBLIC_API_BASE_URL`, `NEXT_PUBLIC_WS_URL` |
+| 1 | `web` (Next.js) | Shared | Vercel | `https://nexus-web-mu-eight.vercel.app` | `N/A` | `N/A` | `DEPLOYED` | `NEXT_PUBLIC_API_BASE_URL`, `NEXT_PUBLIC_WS_URL` |
 | 2 | `api-gateway` | Shared | Railway | `https://api-gateway-production-3453d243.up.railway.app` | `/health` | `/api/docs` | `DEPLOYED` | `NODE_ENV`, `PORT`, `SERVICE_NAME`, `SERVICE_VERSION`, `JWT_SECRET`, `JWT_ISSUER`, `JWT_AUDIENCE`, `CORS_ALLOWED_ORIGINS`, `GATEWAY_TIMEOUT_MS`, `AUTH_SERVICE_URL`, `*_SERVICE_URL` |
 | 3 | `auth-service` | Shared | Railway | `https://auth-service-production-a59b7a0e.up.railway.app` | `/health` | `/api/docs` | `DEPLOYED` | `NODE_ENV`, `PORT`, `SERVICE_NAME`, `SERVICE_VERSION`, `MONGODB_URI`, `JWT_SECRET`, `JWT_ISSUER`, `JWT_AUDIENCE`, `JWT_ACCESS_EXPIRATION`, `JWT_REFRESH_EXPIRATION`, `CORS_ALLOWED_ORIGINS` |
 | 4 | `incident-service` | Student 1 | Railway | `PENDING` | `/health` | `/api/docs` | `PENDING` | `NODE_ENV`, `PORT`, `MONGODB_URI`, `JWT_SECRET`, `RABBITMQ_URL`, `RISK_SERVICE_URL` |
