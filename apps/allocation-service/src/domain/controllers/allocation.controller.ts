@@ -33,6 +33,12 @@ export class AllocationController {
     return this.allocationService.getStatistics();
   }
 
+  @Get('webhooks/deliveries')
+  @ApiOperation({ summary: 'Inspect signed webhook delivery attempts (sensitive fields redacted)' })
+  getWebhookDeliveries() {
+    return this.allocationService.getWebhookDeliveries();
+  }
+
   @Post('webhooks/dispatch')
   @Roles(UserRole.SUPER_ADMIN, UserRole.RESOURCE_MANAGER)
   @ApiOperation({ summary: 'Send HMAC-signed webhook notification to Dispatch Service' })

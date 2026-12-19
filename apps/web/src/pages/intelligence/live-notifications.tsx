@@ -1,12 +1,27 @@
 import { NotificationContract } from '@nexus/api-contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { EmptyState, Panel, RenderingBadge, StatusBadge } from '../../components/ui/Cards';
-import { apiFetch } from '../../lib/api';
+import { API_BASE_URL, apiFetch } from '../../lib/api';
+import { useAuthStore } from '../../store/auth.store';
 
 export default function LiveNotificationsPage() {
   const queryClient = useQueryClient();
+  const userId = useAuthStore((s) => s.user?.id);
+  const [sseConnected, setSseConnected] = useState(false);
+
+  useEffect(() => {
+    const query = userId ? `?userId=${encodeURIComponent(userId)}` : '';
+    const es = new EventSource(`${API_BASE_URL}/notifications/stream${query}`);
+    es.onopen = () => setSseConnected(true);
+    es.onerror = () => setSseConnected(false);
+    es.addEventListener('notification.created', () => {
+      setSseConnected(true);
+      void queryClient.invalidateQueries({ queryKey: ['live-notifications'] });
+    });
+    return () => es.close();
+  }, [queryClient, userId]);
 
   const notificationsQuery = useQuery({
     queryKey: ['live-notifications'],
@@ -35,7 +50,10 @@ export default function LiveNotificationsPage() {
           </div>
           <h1 className="text-2xl font-bold text-nexus-text">Live Operational Notifications</h1>
         </div>
-        <div className="flex gap-2">
+        <div className="flex items-center gap-2">
+          <div className="rounded border border-nexus-border bg-nexus-surface px-2.5 py-1 text-xs">
+            Notification SSE: <StatusBadge status={sseConnected ? 'ONLINE' : 'OFFLINE'} />
+          </div>
           <button
             type="button"
             onClick={() => readAllMutation.mutate()}

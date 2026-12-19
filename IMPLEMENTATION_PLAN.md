@@ -1,7 +1,7 @@
 # NEXUS — Implementation Plan
 
 **Course:** CS425 — Service-Oriented Computing  
-**Status:** Phase 4 Complete (Ready for Phase 5 — Remaining Real-Time Streams)
+**Status:** Phase 5 Complete (Ready for Phase 6 — Advanced Technologies)
 
 ---
 
@@ -37,13 +37,13 @@ Implement all 12 individually owned NestJS microservices (2 per student), each w
 - [x] Implement all 24 rendering demonstration pages (CSR, SSR, SSG, ISR — 4 per student)
 - [x] Implement `/system/rendering-lab`, `/system/health`, and `/system/academic-review`
 
-### Phase 5 — Real-Time Features (`NOT_STARTED`)
-- [ ] Student 1: HTTP Long Polling (`/incidents/:id/updates`)
-- [ ] Student 2: WebSockets via Socket.IO + internal MQTT telemetry ingestion
-- [ ] Student 3: HTTP Short Polling (3–5s conditional polling on `/response/live-board`)
-- [ ] Student 4: Server-Sent Events (geographic updates stream)
-- [ ] Student 5: Signed HTTP Webhooks (HMAC-SHA256, replay protection, retries, Webhook Inspector)
-- [ ] Student 6: Personalized Notification SSE (or MQTT if instructor-approved — **see Blocker #1 below**)
+### Phase 5 — Real-Time Features (`TESTED`)
+- [x] Student 1: HTTP Long Polling (`/incidents/:id/updates`)
+- [x] Student 2: WebSockets via Socket.IO (`/telemetry`) + MQTT telemetry subscriber
+- [x] Student 3: HTTP Short Polling (4s conditional polling on `/response/live-board`)
+- [x] Student 4: Server-Sent Events (`/locations/events/stream`)
+- [x] Student 5: Signed HTTP Webhooks (HMAC-SHA256, replay protection, Webhook Inspector)
+- [x] Student 6: Personalized Notification SSE (`/notifications/stream`) — *awaiting instructor confirmation per Section 14.3*
 
 ### Phase 6 — Advanced Technologies (`NOT_STARTED`)
 - [ ] Interactive MapLibre GL JS maps

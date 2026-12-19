@@ -6,7 +6,9 @@ import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { EventBusService } from '../events/event-bus.service';
 import { DeviceClient } from '../integrations/device.client';
+import { MqttSubscriber } from '../integrations/mqtt.subscriber';
 import { TelemetryController } from './controllers/telemetry.controller';
+import { TelemetryGateway } from './gateways/telemetry.gateway';
 import { AnomalyEvent, AnomalyEventSchema } from './schemas/anomaly-event.schema';
 import { TelemetryAggregate, TelemetryAggregateSchema } from './schemas/telemetry-aggregate.schema';
 import { TelemetryReading, TelemetryReadingSchema } from './schemas/telemetry-reading.schema';
@@ -26,7 +28,7 @@ import { TelemetryService } from './services/telemetry.service';
     ]),
   ],
   controllers: [TelemetryController],
-  providers: [TelemetryService, EventBusService, DeviceClient, JwtAuthGuard, RolesGuard],
+  providers: [TelemetryService, TelemetryGateway, MqttSubscriber, EventBusService, DeviceClient, JwtAuthGuard, RolesGuard],
   exports: [TelemetryService],
 })
 export class DomainModule {}

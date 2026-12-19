@@ -3,6 +3,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { DomainEventEnvelope, EventType } from '@nexus/event-contracts';
 import { NotificationPriority } from '@nexus/shared-types';
 import { randomUUID } from 'crypto';
+import { EventEmitter } from 'events';
 import { Model } from 'mongoose';
 import { EventBusService } from '../../events/event-bus.service';
 import { CreateNotificationDto, UpdatePreferencesDto } from '../dto/notification.dto';
@@ -13,13 +14,17 @@ import { Notification, NotificationDocument } from '../schemas/notification.sche
 
 @Injectable()
 export class NotificationService implements OnModuleInit {
+  public readonly notificationEmitter = new EventEmitter();
+
   constructor(
     @InjectModel(Notification.name) private readonly notificationModel: Model<NotificationDocument>,
     @InjectModel(NotificationPreference.name) private readonly preferenceModel: Model<NotificationPreferenceDocument>,
     @InjectModel(NotificationDelivery.name) private readonly deliveryModel: Model<NotificationDeliveryDocument>,
     @InjectModel(NotificationTemplate.name) private readonly templateModel: Model<NotificationTemplateDocument>,
     @Optional() private readonly eventBus?: EventBusService,
-  ) {}
+  ) {
+    this.notificationEmitter.setMaxListeners(200);
+  }
 
   async onModuleInit(): Promise<void> {
     if (this.eventBus) {
@@ -87,6 +92,11 @@ export class NotificationService implements OnModuleInit {
       recipientId: dto.recipientId,
       priority: dto.priority,
     });
+    this.notificationEmitter.emit('notification', {
+      type: 'notification.created',
+      recipientId: dto.recipientId,
+      notification: created,
+    });
     return { notification: created, deduplicated: false };
   }
 
@@ -108,6 +118,11 @@ export class NotificationService implements OnModuleInit {
       throw new NotFoundException({ code: 'NOTIFICATION_NOT_FOUND', message: `Notification '${notificationId}' not found.` });
     }
     await this.eventBus?.publish(EventType.NOTIFICATION_ACKNOWLEDGED, { notificationId });
+    this.notificationEmitter.emit('notification', {
+      type: 'notification.acknowledged',
+      recipientId: updated.recipientId,
+      notification: updated,
+    });
     return updated;
   }
 
@@ -121,6 +136,11 @@ export class NotificationService implements OnModuleInit {
       throw new NotFoundException({ code: 'NOTIFICATION_NOT_FOUND', message: `Notification '${notificationId}' not found.` });
     }
     await this.eventBus?.publish(EventType.NOTIFICATION_ACKNOWLEDGED, { notificationId });
+    this.notificationEmitter.emit('notification', {
+      type: 'notification.acknowledged',
+      recipientId: updated.recipientId,
+      notification: updated,
+    });
     return updated;
   }
 

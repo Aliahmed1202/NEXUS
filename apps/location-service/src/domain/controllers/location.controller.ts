@@ -1,7 +1,9 @@
-import { Body, Controller, Get, Param, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, MessageEvent, Param, Post, Query, Sse, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { UserRole } from '@nexus/shared-types';
-import { Roles } from '../../common/decorators/auth.decorators';
+import { randomUUID } from 'crypto';
+import { fromEvent, interval, map, merge, Observable } from 'rxjs';
+import { Public, Roles } from '../../common/decorators/auth.decorators';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { CreateLocationDto, NearbyQueryDto } from '../dto/location.dto';
@@ -49,6 +51,27 @@ export class LocationController {
   @ApiOperation({ summary: 'Get risk heatmap points' })
   getHeatmap() {
     return this.locationService.getHeatmap();
+  }
+
+  @Public()
+  @Sse('events/stream')
+  @ApiOperation({ summary: 'Server-Sent Events stream for real-time geographic updates' })
+  streamGeoUpdates(): Observable<MessageEvent> {
+    const updates$ = fromEvent(this.locationService.geoUpdateEmitter, 'geo-update').pipe(
+      map((event): MessageEvent => ({
+        id: randomUUID(),
+        type: 'geo-update',
+        data: event as Record<string, unknown>,
+      })),
+    );
+    const heartbeat$ = interval(15000).pipe(
+      map((): MessageEvent => ({
+        id: randomUUID(),
+        type: 'heartbeat',
+        data: { timestamp: new Date().toISOString() },
+      })),
+    );
+    return merge(updates$, heartbeat$);
   }
 
   @Get(':id')

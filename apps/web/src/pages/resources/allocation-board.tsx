@@ -23,6 +23,15 @@ export default function AllocationBoardPage() {
     retry: false,
   });
 
+  const deliveriesQuery = useQuery({
+    queryKey: ['webhook-deliveries'],
+    queryFn: () =>
+      apiFetch<Array<{ deliveryId: string; eventType: string; targetUrl: string; statusCode: number; deliveredAt: string }>>(
+        '/allocations/webhooks/deliveries',
+      ),
+    retry: false,
+  });
+
   const createResource = useMutation({
     mutationFn: () =>
       apiFetch('/resources', {
@@ -145,6 +154,26 @@ export default function AllocationBoardPage() {
           )}
         </Panel>
       </div>
+
+      <Panel title="Webhook Inspector (HMAC-SHA256 Deliveries)">
+        {deliveriesQuery.isError ? (
+          <EmptyState message="Start allocation-service (4502) to inspect signed webhook delivery logs." />
+        ) : (deliveriesQuery.data?.length ?? 0) === 0 ? (
+          <EmptyState message="No webhook deliveries recorded yet. Approve an allocation to trigger a signed webhook." />
+        ) : (
+          <div className="space-y-2 text-xs">
+            {deliveriesQuery.data!.map((d) => (
+              <div key={d.deliveryId} className="flex items-center justify-between rounded border border-nexus-border p-2.5">
+                <div>
+                  <p className="font-mono text-nexus-primary">{d.deliveryId} • {d.eventType}</p>
+                  <p className="text-nexus-muted">{d.targetUrl}</p>
+                </div>
+                <StatusBadge status={`HTTP ${d.statusCode}`} />
+              </div>
+            ))}
+          </div>
+        )}
+      </Panel>
     </div>
   );
 }

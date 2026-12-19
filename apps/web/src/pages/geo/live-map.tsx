@@ -1,9 +1,9 @@
 import { LocationContract } from '@nexus/api-contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
-import React, { useState } from 'react';
-import { EmptyState, Panel, RenderingBadge } from '../../components/ui/Cards';
-import { apiFetch } from '../../lib/api';
+import React, { useEffect, useState } from 'react';
+import { EmptyState, Panel, RenderingBadge, StatusBadge } from '../../components/ui/Cards';
+import { API_BASE_URL, apiFetch } from '../../lib/api';
 
 export default function GeoLiveMapPage() {
   const queryClient = useQueryClient();
@@ -12,6 +12,21 @@ export default function GeoLiveMapPage() {
   const [lng, setLng] = useState(31.2357);
   const [lat, setLat] = useState(30.0444);
   const [routeResult, setRouteResult] = useState<{ distanceKm: number; estimatedDurationMinutes: number } | null>(null);
+  const [sseConnected, setSseConnected] = useState(false);
+  const [geoEvents, setGeoEvents] = useState<string[]>([]);
+
+  useEffect(() => {
+    const streamUrl = `${API_BASE_URL.replace(/\/api\/v1$/, '')}/api/v1/locations/events/stream`;
+    const es = new EventSource(streamUrl);
+    es.onopen = () => setSseConnected(true);
+    es.onerror = () => setSseConnected(false);
+    es.addEventListener('geo-update', (evt) => {
+      setSseConnected(true);
+      setGeoEvents((prev) => [`[${new Date().toLocaleTimeString()}] ${(evt as MessageEvent).data}`, ...prev].slice(0, 5));
+      void queryClient.invalidateQueries({ queryKey: ['geo-locations'] });
+    });
+    return () => es.close();
+  }, [queryClient]);
 
   const locationsQuery = useQuery({
     queryKey: ['geo-locations'],
@@ -42,12 +57,18 @@ export default function GeoLiveMapPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <div className="mb-1 flex items-center gap-2">
-          <RenderingBadge method="CSR" />
-          <span className="text-xs text-nexus-muted">Student 4 — Geographic Intelligence</span>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <div className="mb-1 flex items-center gap-2">
+            <RenderingBadge method="CSR" />
+            <span className="text-xs text-nexus-muted">Student 4 — Geographic Intelligence</span>
+          </div>
+          <h1 className="text-2xl font-bold text-nexus-text">Geographic Intelligence &amp; Route Planner</h1>
         </div>
-        <h1 className="text-2xl font-bold text-nexus-text">Geographic Intelligence &amp; Route Planner</h1>
+        <div className="rounded border border-nexus-border bg-nexus-surface px-3 py-1.5 text-xs">
+          Geo SSE: <StatusBadge status={sseConnected ? 'ONLINE' : 'OFFLINE'} />
+          {geoEvents.length > 0 && <span className="ml-2 text-nexus-primary">({geoEvents.length} events)</span>}
+        </div>
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">

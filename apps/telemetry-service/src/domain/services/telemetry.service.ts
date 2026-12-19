@@ -4,6 +4,7 @@ import { EventType } from '@nexus/event-contracts';
 import { Model } from 'mongoose';
 import { EventBusService } from '../../events/event-bus.service';
 import { DeviceClient } from '../../integrations/device.client';
+import { TelemetryGateway } from '../gateways/telemetry.gateway';
 import { IngestTelemetryDto } from '../dto/telemetry.dto';
 import { AnomalyEvent, AnomalyEventDocument } from '../schemas/anomaly-event.schema';
 import { TelemetryAggregate, TelemetryAggregateDocument } from '../schemas/telemetry-aggregate.schema';
@@ -26,6 +27,7 @@ export class TelemetryService {
     @InjectModel(AnomalyEvent.name) private readonly anomalyModel: Model<AnomalyEventDocument>,
     @Optional() private readonly eventBus?: EventBusService,
     @Optional() private readonly deviceClient?: DeviceClient,
+    @Optional() private readonly gateway?: TelemetryGateway,
   ) {}
 
   async ingest(dto: IngestTelemetryDto): Promise<{ reading: TelemetryReading; anomalyDetected: boolean; anomaly?: AnomalyEvent }> {
@@ -68,7 +70,20 @@ export class TelemetryService {
       scenarioId: dto.scenarioId,
     });
 
+    this.gateway?.broadcastReading({
+      deviceId: dto.deviceId,
+      metric: dto.metric,
+      value: dto.value,
+      unit: dto.unit,
+    });
+
     if (anomalyDetected && anomaly) {
+      this.gateway?.broadcastAnomaly({
+        deviceId: dto.deviceId,
+        metric: dto.metric,
+        observedValue: dto.value,
+        anomalyScore: anomaly.anomalyScore,
+      });
       await this.eventBus?.publish(EventType.TELEMETRY_ANOMALY_DETECTED, {
         deviceId: dto.deviceId,
         metric: dto.metric,

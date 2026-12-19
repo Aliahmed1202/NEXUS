@@ -12,7 +12,7 @@ export class ResponseInterceptor<T> implements NestInterceptor<T, ApiSuccessResp
     const req = context.switchToHttp().getRequest<CorrelatedRequest>();
     const correlationId = req.correlationId ?? 'unknown';
     const start = Date.now();
-    if (req.path === '/metrics') {
+    if (req.path === '/metrics' || req.path.includes('/stream')) {
       return next.handle() as unknown as Observable<ApiSuccessResponse<T>>;
     }
     return next.handle().pipe(

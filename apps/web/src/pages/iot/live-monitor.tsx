@@ -2,9 +2,12 @@ import { DeviceContract } from '@nexus/api-contracts';
 import { DeviceType } from '@nexus/shared-types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { io } from 'socket.io-client';
 import { EmptyState, Panel, RenderingBadge, StatusBadge } from '../../components/ui/Cards';
 import { apiFetch } from '../../lib/api';
+
+const WS_URL = process.env.NEXT_PUBLIC_WS_URL ?? 'http://localhost:4202';
 
 export default function IotLiveMonitorPage() {
   const queryClient = useQueryClient();
@@ -13,6 +16,20 @@ export default function IotLiveMonitorPage() {
   const [readingDeviceId, setReadingDeviceId] = useState('');
   const [metric, setMetric] = useState('smoke');
   const [value, setValue] = useState(120);
+  const [wsConnected, setWsConnected] = useState(false);
+  const [liveReadings, setLiveReadings] = useState<Array<{ deviceId: string; metric: string; value: number; unit: string }>>([]);
+
+  useEffect(() => {
+    const socket = io(`${WS_URL}/telemetry`, { transports: ['websocket', 'polling'] });
+    socket.on('connect', () => setWsConnected(true));
+    socket.on('disconnect', () => setWsConnected(false));
+    socket.on('telemetry:live', (reading: { deviceId: string; metric: string; value: number; unit: string }) => {
+      setLiveReadings((prev) => [reading, ...prev].slice(0, 8));
+    });
+    return () => {
+      socket.disconnect();
+    };
+  }, []);
 
   const devicesQuery = useQuery({
     queryKey: ['iot-devices'],
@@ -50,12 +67,22 @@ export default function IotLiveMonitorPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <div className="mb-1 flex items-center gap-2">
-          <RenderingBadge method="CSR" />
-          <span className="text-xs text-nexus-muted">Student 2 — Smart IoT</span>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <div className="mb-1 flex items-center gap-2">
+            <RenderingBadge method="CSR" />
+            <span className="text-xs text-nexus-muted">Student 2 — Smart IoT</span>
+          </div>
+          <h1 className="text-2xl font-bold text-nexus-text">IoT Device &amp; Telemetry Monitor</h1>
         </div>
-        <h1 className="text-2xl font-bold text-nexus-text">IoT Device &amp; Telemetry Monitor</h1>
+        <div className="rounded border border-nexus-border bg-nexus-surface px-3 py-1.5 text-xs">
+          WebSocket: <StatusBadge status={wsConnected ? 'ONLINE' : 'OFFLINE'} />
+          {liveReadings.length > 0 && (
+            <span className="ml-2 font-mono text-nexus-primary">
+              Latest: {liveReadings[0].deviceId} {liveReadings[0].metric}={liveReadings[0].value}
+            </span>
+          )}
+        </div>
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">

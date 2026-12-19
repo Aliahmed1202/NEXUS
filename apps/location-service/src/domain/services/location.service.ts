@@ -51,6 +51,11 @@ export class LocationService implements OnModuleInit {
       zoneId: dto.zoneId,
       coordinates: [dto.longitude, dto.latitude],
     });
+    this.geoUpdateEmitter.emit('geo-update', {
+      eventId: randomUUID(),
+      eventType: EventType.LOCATION_ZONE_UPDATED,
+      payload: { locationId, zoneId: dto.zoneId, coordinates: [dto.longitude, dto.latitude] },
+    });
     return created;
   }
 

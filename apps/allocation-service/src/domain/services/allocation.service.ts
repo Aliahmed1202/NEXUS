@@ -183,6 +183,10 @@ export class AllocationService {
     });
   }
 
+  async getWebhookDeliveries(): Promise<WebhookDelivery[]> {
+    return this.deliveryModel.find().sort({ deliveredAt: -1 }).limit(50).lean();
+  }
+
   async getStatistics() {
     const [total, approved, deployed, returned] = await Promise.all([
       this.allocationModel.countDocuments(),

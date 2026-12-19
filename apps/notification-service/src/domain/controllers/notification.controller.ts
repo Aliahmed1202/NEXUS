@@ -1,7 +1,9 @@
-import { Body, Controller, Get, Param, Patch, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, MessageEvent, Param, Patch, Post, Query, Sse, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtUserPayload } from '@nexus/shared-types';
-import { CurrentUser } from '../../common/decorators/auth.decorators';
+import { randomUUID } from 'crypto';
+import { filter, fromEvent, interval, map, merge, Observable } from 'rxjs';
+import { CurrentUser, Public } from '../../common/decorators/auth.decorators';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { CreateNotificationDto, UpdatePreferencesDto } from '../dto/notification.dto';
@@ -54,6 +56,31 @@ export class NotificationController {
   @ApiOperation({ summary: 'Get notification delivery statistics' })
   getStatistics() {
     return this.notificationService.getStatistics();
+  }
+
+  @Public()
+  @Sse('stream')
+  @ApiOperation({ summary: 'Personalized Notification SSE stream' })
+  streamNotifications(@Query('userId') userId?: string): Observable<MessageEvent> {
+    const events$ = fromEvent<{ type: string; recipientId: string; notification: unknown }>(
+      this.notificationService.notificationEmitter,
+      'notification',
+    ).pipe(
+      filter((evt) => !userId || evt.recipientId === userId || evt.recipientId === 'command-center-broadcast'),
+      map((evt): MessageEvent => ({
+        id: randomUUID(),
+        type: evt.type,
+        data: evt,
+      })),
+    );
+    const heartbeat$ = interval(15000).pipe(
+      map((): MessageEvent => ({
+        id: randomUUID(),
+        type: 'heartbeat',
+        data: { timestamp: new Date().toISOString() },
+      })),
+    );
+    return merge(events$, heartbeat$);
   }
 
   @Patch(':id/read')
