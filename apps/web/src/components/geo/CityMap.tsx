@@ -18,6 +18,7 @@ export function CityMap({ markers }: { markers: MapMarker[] }) {
 
     let map: maplibregl.Map;
     try {
+      maplibregl.setWorkerUrl('/maplibre-gl-worker.mjs');
       map = new maplibregl.Map({
         container,
         style: {
