@@ -1,0 +1,61 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: 'api-gateway'
+    metrics_path: '/metrics'
+    static_configs:
+      - targets: ['api-gateway:4000']
+  - job_name: 'auth-service'
+    metrics_path: '/metrics'
+    static_configs:
+      - targets: ['auth-service:4001']
+  - job_name: 'incident-service'
+    metrics_path: '/metrics'
+    static_configs:
+      - targets: ['incident-service:4101']
+  - job_name: 'risk-service'
+    metrics_path: '/metrics'
+    static_configs:
+      - targets: ['risk-service:4102']
+  - job_name: 'device-service'
+    metrics_path: '/metrics'
+    static_configs:
+      - targets: ['device-service:4201']
+  - job_name: 'telemetry-service'
+    metrics_path: '/metrics'
+    static_configs:
+      - targets: ['telemetry-service:4202']
+  - job_name: 'dispatch-service'
+    metrics_path: '/metrics'
+    static_configs:
+      - targets: ['dispatch-service:4301']
+  - job_name: 'team-service'
+    metrics_path: '/metrics'
+    static_configs:
+      - targets: ['team-service:4302']
+  - job_name: 'location-service'
+    metrics_path: '/metrics'
+    static_configs:
+      - targets: ['location-service:4401']
+  - job_name: 'route-service'
+    metrics_path: '/metrics'
+    static_configs:
+      - targets: ['route-service:4402']
+  - job_name: 'resource-service'
+    metrics_path: '/metrics'
+    static_configs:
+      - targets: ['resource-service:4501']
+  - job_name: 'allocation-service'
+    metrics_path: '/metrics'
+    static_configs:
+      - targets: ['allocation-service:4502']
+  - job_name: 'notification-service'
+    metrics_path: '/metrics'
+    static_configs:
+      - targets: ['notification-service:4601']
+  - job_name: 'analytics-service'
+    metrics_path: '/metrics'
+    static_configs:
+      - targets: ['analytics-service:4602']

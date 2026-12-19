@@ -1,0 +1,39 @@
+# NEXUS Monorepo CODEOWNERS
+# Replace @student-0X handles with actual GitHub usernames once assigned.
+
+# Shared Platform Components
+/apps/web/                  @nexus-team
+/apps/api-gateway/          @nexus-team
+/apps/auth-service/         @nexus-team
+/packages/                  @nexus-team
+/infrastructure/            @nexus-team
+
+# Student 1 — Incident Intelligence Domain
+/apps/incident-service/     @student-01
+/apps/risk-service/         @student-01
+/docs/student-01/           @student-01
+
+# Student 2 — Smart IoT Domain
+/apps/device-service/       @student-02
+/apps/telemetry-service/    @student-02
+/docs/student-02/           @student-02
+
+# Student 3 — Emergency Response Domain
+/apps/dispatch-service/     @student-03
+/apps/team-service/         @student-03
+/docs/student-03/           @student-03
+
+# Student 4 — Geographic Intelligence Domain
+/apps/location-service/     @student-04
+/apps/route-service/        @student-04
+/docs/student-04/           @student-04
+
+# Student 5 — Resource Management Domain
+/apps/resource-service/     @student-05
+/apps/allocation-service/   @student-05
+/docs/student-05/           @student-05
+
+# Student 6 — Operational Intelligence Domain
+/apps/notification-service/ @student-06
+/apps/analytics-service/    @student-06
+/docs/student-06/           @student-06

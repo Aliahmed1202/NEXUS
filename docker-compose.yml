@@ -1,0 +1,105 @@
+services:
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    container_name: nexus-rabbitmq
+    ports:
+      - '5672:5672'
+      - '15672:15672'
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-guest}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASS:-guest}
+    healthcheck:
+      test: ['CMD', 'rabbitmq-diagnostics', '-q', 'ping']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: nexus-redis
+    ports:
+      - '6379:6379'
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  mosquitto:
+    image: eclipse-mosquitto:2
+    container_name: nexus-mosquitto
+    ports:
+      - '1883:1883'
+    volumes:
+      - ./infrastructure/mqtt/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: nexus-prometheus
+    ports:
+      - '9090:9090'
+    volumes:
+      - ./infrastructure/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: nexus-grafana
+    ports:
+      - '3001:3000'
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+    depends_on:
+      - prometheus
+
+  mongo:
+    image: mongo:7
+    container_name: nexus-mongo-local
+    profiles: ['local-mongo']
+    ports:
+      - '27017:27017'
+    volumes:
+      - mongo_data:/data/db
+
+  auth-service:
+    build:
+      context: .
+      dockerfile: apps/auth-service/Dockerfile
+    container_name: nexus-auth-service
+    ports:
+      - '4001:4001'
+    environment:
+      NODE_ENV: ${NODE_ENV:-development}
+      PORT: 4001
+      SERVICE_NAME: auth-service
+      SERVICE_VERSION: 1.0.0
+      MONGODB_URI: ${AUTH_MONGODB_URI:-mongodb://mongo:27017/nexus_auth_db}
+      JWT_SECRET: ${JWT_SECRET:-dev-only-jwt-secret-change-me-32chars}
+      JWT_ISSUER: ${JWT_ISSUER:-nexus-auth-service}
+      JWT_AUDIENCE: ${JWT_AUDIENCE:-nexus-platform}
+      JWT_ACCESS_EXPIRATION: ${JWT_ACCESS_EXPIRATION:-15m}
+      JWT_REFRESH_EXPIRATION: ${JWT_REFRESH_EXPIRATION:-7d}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000}
+
+  api-gateway:
+    build:
+      context: .
+      dockerfile: apps/api-gateway/Dockerfile
+    container_name: nexus-api-gateway
+    ports:
+      - '4000:4000'
+    environment:
+      NODE_ENV: ${NODE_ENV:-development}
+      PORT: 4000
+      SERVICE_NAME: api-gateway
+      SERVICE_VERSION: 1.0.0
+      JWT_SECRET: ${JWT_SECRET:-dev-only-jwt-secret-change-me-32chars}
+      JWT_ISSUER: ${JWT_ISSUER:-nexus-auth-service}
+      JWT_AUDIENCE: ${JWT_AUDIENCE:-nexus-platform}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000}
+      AUTH_SERVICE_URL: http://auth-service:4001
+    depends_on:
+      - auth-service
+
+volumes:
+  mongo_data:

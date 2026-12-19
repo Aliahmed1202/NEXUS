@@ -1,0 +1,13 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "baseUrl": "../..",
+    "paths": {
+      "@nexus/shared-types": ["packages/shared-types/src/index.ts"],
+      "@nexus/api-contracts": ["packages/api-contracts/src/index.ts"],
+      "@nexus/event-contracts": ["packages/event-contracts/src/index.ts"],
+      "@nexus/configuration": ["packages/configuration/src/index.ts"],
+      "@nestjs/*": ["apps/incident-service/node_modules/@nestjs/*"]
+    }
+  }
+}
