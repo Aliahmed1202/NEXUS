@@ -14,7 +14,18 @@ export class ApiClientError extends Error {
 }
 
 export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const token = useAuthStore.getState().accessToken;
+  let token = useAuthStore.getState().accessToken;
+  if (!token && typeof window !== 'undefined') {
+    try {
+      const raw = window.localStorage.getItem('nexus_auth_session');
+      if (raw) {
+        const parsed = JSON.parse(raw) as { accessToken?: string };
+        token = parsed.accessToken ?? null;
+      }
+    } catch {
+      // Ignore malformed storage
+    }
+  }
   const headers: Record<string, string> = {
     'content-type': 'application/json',
     ...(init.headers as Record<string, string> | undefined),
