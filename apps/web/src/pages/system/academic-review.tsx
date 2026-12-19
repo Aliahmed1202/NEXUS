@@ -63,7 +63,7 @@ export default function AcademicReviewPage() {
       </div>
 
       <div className="rounded-lg border border-nexus-warning/40 bg-nexus-warning/10 p-4 text-xs text-nexus-warning">
-        <strong>Instructor Confirmation Required:</strong> Student 6 real-time method (Personalized Notification SSE vs. MQTT) requires instructor approval per Section 14.3. Deployment URLs remain <code>PENDING</code> until Phase 7.
+        <strong>Instructor Confirmation Note:</strong> Student 6 real-time method (Personalized Notification SSE vs. MQTT) is subject to instructor approval per Section 14.3 (currently implemented with Personalized Notification SSE). Phase 7 Deployment is COMPLETE — all 15/15 application services are live on Vercel &amp; Railway (see <code>docs/deployment/DEPLOYMENT_MATRIX.md</code>).
       </div>
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
