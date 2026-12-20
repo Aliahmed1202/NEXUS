@@ -46,6 +46,16 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
     | null;
 
   if (!resp.ok || (json && 'success' in json && !json.success)) {
+    if (
+      resp.status === 401 &&
+      !path.startsWith('/auth/') &&
+      typeof window !== 'undefined'
+    ) {
+      useAuthStore.getState().clearSession();
+      if (window.location.pathname !== '/login') {
+        window.location.href = '/login';
+      }
+    }
     const errMsg =
       json && 'error' in json && json.error?.message
         ? json.error.message

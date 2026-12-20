@@ -35,6 +35,17 @@ export const useAuthStore = create<AuthState>((set) => ({
       if (raw) {
         const parsed = JSON.parse(raw) as { accessToken?: string; user?: UserProfile };
         if (parsed.accessToken && parsed.user) {
+          const payloadPart = parsed.accessToken.split('.')[1];
+          if (payloadPart) {
+            const payload = JSON.parse(atob(payloadPart.replace(/-/g, '+').replace(/_/g, '/'))) as {
+              exp?: number;
+            };
+            if (payload.exp && payload.exp * 1000 <= Date.now()) {
+              window.localStorage.removeItem(STORAGE_KEY);
+              set({ accessToken: null, user: null, hydrated: true });
+              return;
+            }
+          }
           set({ accessToken: parsed.accessToken, user: parsed.user, hydrated: true });
           return;
         }
