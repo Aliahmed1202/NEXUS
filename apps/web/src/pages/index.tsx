@@ -1,12 +1,138 @@
 import { IncidentContract } from '@nexus/api-contracts';
+import { UserRole } from '@nexus/shared-types';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import React, { useState } from 'react';
 import { EmptyState, KpiCard, Panel, StatusBadge } from '../components/ui/Cards';
 import { apiFetch } from '../lib/api';
+import { useAuthStore } from '../store/auth.store';
+
+const ROLE_EXPERIENCE: Record<
+  UserRole,
+  {
+    title: string;
+    subtitle: string;
+    primaryCta: { href: string; label: string };
+    allowedWorkspaces: string[];
+  }
+> = {
+  [UserRole.SUPER_ADMIN]: {
+    title: 'NEXUS Command Center',
+    subtitle: 'Full-access platform governance across all 12 domain microservices',
+    primaryCta: { href: '/simulator', label: 'Launch Scenario Simulator' },
+    allowedWorkspaces: [
+      '/incidents/live',
+      '/iot/live-monitor',
+      '/response/live-board',
+      '/geo/live-map',
+      '/resources/allocation-board',
+      '/intelligence/live-notifications',
+    ],
+  },
+  [UserRole.COMMAND_CENTER_OPERATOR]: {
+    title: 'Operations Command Deck',
+    subtitle: 'Real-time IoT telemetry, incident triage, and crisis simulation controls',
+    primaryCta: { href: '/iot/live-monitor', label: 'Open Smart IoT Monitor' },
+    allowedWorkspaces: [
+      '/incidents/live',
+      '/iot/live-monitor',
+      '/response/live-board',
+      '/geo/live-map',
+      '/resources/allocation-board',
+      '/intelligence/live-notifications',
+    ],
+  },
+  [UserRole.RESPONSE_TEAM_LEADER]: {
+    title: 'Emergency Dispatch Desk',
+    subtitle: 'Coordinate response units, active dispatches, and field routing',
+    primaryCta: { href: '/response/live-board', label: 'Open Dispatch Board' },
+    allowedWorkspaces: [
+      '/response/live-board',
+      '/incidents/live',
+      '/geo/live-map',
+      '/intelligence/live-notifications',
+    ],
+  },
+  [UserRole.INCIDENT_ANALYST]: {
+    title: 'Incident & Geo Intelligence',
+    subtitle: 'Risk scoring, severity analytics, and geospatial incident mapping',
+    primaryCta: { href: '/incidents/live', label: 'Open Incident Intelligence' },
+    allowedWorkspaces: [
+      '/incidents/live',
+      '/geo/live-map',
+      '/intelligence/live-notifications',
+    ],
+  },
+  [UserRole.RESOURCE_MANAGER]: {
+    title: 'Resource & Logistics Hub',
+    subtitle: 'Inventory stock levels, emergency allocations, and webhook deliveries',
+    primaryCta: { href: '/resources/allocation-board', label: 'Open Allocation Board' },
+    allowedWorkspaces: [
+      '/resources/allocation-board',
+      '/response/live-board',
+      '/intelligence/live-notifications',
+    ],
+  },
+  [UserRole.OBSERVER]: {
+    title: 'City Status Overview (Read-Only)',
+    subtitle: 'Public telemetry monitoring, 3D Digital Twin, and academic review',
+    primaryCta: { href: '/digital-twin', label: 'View 3D Digital Twin' },
+    allowedWorkspaces: ['/digital-twin', '/system/rendering-lab', '/system/academic-review'],
+  },
+};
+
+const WORKSPACE_CARDS = [
+  {
+    href: '/incidents/live',
+    title: 'Student 1 (Ali Ahmed) — Incident Intelligence',
+    sub: 'Long Polling & Risk Scoring',
+  },
+  {
+    href: '/iot/live-monitor',
+    title: 'Student 2 (Habiba Ayman) — Smart IoT',
+    sub: 'Devices & Telemetry Anomalies',
+  },
+  {
+    href: '/response/live-board',
+    title: 'Student 3 (Rawan Hassan) — Emergency Response',
+    sub: '4s Short Polling Dispatch Board',
+  },
+  {
+    href: '/geo/live-map',
+    title: 'Student 4 (Rawan Mohamed) — Geographic Intelligence',
+    sub: 'GeoJSON & Route Calculator',
+  },
+  {
+    href: '/resources/allocation-board',
+    title: 'Student 5 (Hager Bassem) — Resource Management',
+    sub: 'Allocations & Webhook Inspector',
+  },
+  {
+    href: '/intelligence/live-notifications',
+    title: 'Student 6 (Rana Mohamed) — Operational Intel',
+    sub: 'Notifications & KPIs',
+  },
+  {
+    href: '/digital-twin',
+    title: '3D Smart-City Digital Twin',
+    sub: 'Interactive Three.js city visualization (Read-Only)',
+  },
+  {
+    href: '/system/rendering-lab',
+    title: 'Rendering Lab (24 Pages)',
+    sub: 'CSR / SSR / SSG / ISR architecture showcase',
+  },
+  {
+    href: '/system/academic-review',
+    title: 'CS425 Academic Review',
+    sub: 'Per-student microservices & grading summary',
+  },
+];
 
 export default function CommandCenterPage() {
   const [severityFilter, setSeverityFilter] = useState<string>('ALL');
+  const user = useAuthStore((s) => s.user);
+  const roleExp = ROLE_EXPERIENCE[user?.role ?? UserRole.SUPER_ADMIN];
 
   const incidentsQuery = useQuery({
     queryKey: ['dashboard-incidents'],
@@ -46,17 +172,22 @@ export default function CommandCenterPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-nexus-text">NEXUS Command Center</h1>
-          <p className="text-sm text-nexus-muted">
-            Centralized real-time smart-city crisis monitoring &amp; emergency coordination
-          </p>
+          <div className="flex items-center gap-2">
+            <h1 className="text-2xl font-bold text-nexus-text">{roleExp.title}</h1>
+            {user && (
+              <span className="rounded border border-nexus-primary/40 bg-nexus-primary/10 px-2 py-0.5 text-[11px] font-semibold text-nexus-primary">
+                {user.role}
+              </span>
+            )}
+          </div>
+          <p className="text-sm text-nexus-muted">{roleExp.subtitle}</p>
         </div>
         <div className="flex items-center gap-2">
           <Link
-            href="/simulator"
+            href={roleExp.primaryCta.href}
             className="rounded-md border border-nexus-primary/40 bg-nexus-primary/10 px-3 py-1.5 text-xs font-medium text-nexus-primary hover:bg-nexus-primary/20"
           >
-            Launch Scenario Simulator
+            {roleExp.primaryCta.label}
           </Link>
           <Link
             href="/system/rendering-lab"
@@ -163,16 +294,9 @@ export default function CommandCenterPage() {
           </Panel>
         </div>
 
-        <Panel title="Domain Workspaces">
+        <Panel title={user?.role === UserRole.OBSERVER ? 'Observer Views (Read-Only)' : 'Assigned Workspaces'}>
           <div className="space-y-2.5 text-xs">
-            {[
-              { href: '/incidents/live', title: 'Student 1 — Incident Intelligence', sub: 'Long Polling & Risk Scoring' },
-              { href: '/iot/live-monitor', title: 'Student 2 — Smart IoT', sub: 'Devices & Telemetry Anomalies' },
-              { href: '/response/live-board', title: 'Student 3 — Emergency Response', sub: '4s Short Polling Dispatch Board' },
-              { href: '/geo/live-map', title: 'Student 4 — Geographic Intelligence', sub: 'GeoJSON & Route Calculator' },
-              { href: '/resources/allocation-board', title: 'Student 5 — Resource Management', sub: 'Allocations & Webhook Inspector' },
-              { href: '/intelligence/live-notifications', title: 'Student 6 — Operational Intel', sub: 'Notifications & KPIs' },
-            ].map((item) => (
+            {WORKSPACE_CARDS.filter((c) => roleExp.allowedWorkspaces.includes(c.href)).map((item) => (
               <Link
                 key={item.href}
                 href={item.href}

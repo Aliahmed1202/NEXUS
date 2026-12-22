@@ -1,3 +1,4 @@
+import { UserRole } from '@nexus/shared-types';
 import {
   Activity,
   AlertTriangle,
@@ -21,19 +22,106 @@ import { useRouter } from 'next/router';
 import React, { useEffect } from 'react';
 import { useAuthStore } from '../../store/auth.store';
 
-const NAV_ITEMS = [
-  { href: '/', label: 'Command Center', icon: LayoutDashboard },
-  { href: '/incidents/live', label: 'Incidents', icon: AlertTriangle },
-  { href: '/iot/live-monitor', label: 'Smart IoT', icon: Cpu },
-  { href: '/response/live-board', label: 'Emergency Response', icon: Radio },
-  { href: '/geo/live-map', label: 'Geographic Intel', icon: MapPin },
-  { href: '/resources/allocation-board', label: 'Resources', icon: Package },
-  { href: '/intelligence/live-notifications', label: 'Notifications', icon: Bell },
-  { href: '/digital-twin', label: 'Digital Twin', icon: Box },
-  { href: '/simulator', label: 'Scenario Simulator', icon: Play },
-  { href: '/system/rendering-lab', label: 'Rendering Lab (24)', icon: Layers },
-  { href: '/system/health', label: 'System Health', icon: Activity },
-  { href: '/system/academic-review', label: 'Academic Review', icon: GraduationCap },
+const ALL_ROLES = Object.values(UserRole);
+
+const NAV_ITEMS: Array<{
+  href: string;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+  roles: UserRole[];
+}> = [
+  { href: '/', label: 'Command Center', icon: LayoutDashboard, roles: ALL_ROLES },
+  {
+    href: '/incidents/live',
+    label: 'Incidents',
+    icon: AlertTriangle,
+    roles: [
+      UserRole.SUPER_ADMIN,
+      UserRole.COMMAND_CENTER_OPERATOR,
+      UserRole.INCIDENT_ANALYST,
+      UserRole.RESPONSE_TEAM_LEADER,
+    ],
+  },
+  {
+    href: '/iot/live-monitor',
+    label: 'Smart IoT',
+    icon: Cpu,
+    roles: [UserRole.SUPER_ADMIN, UserRole.COMMAND_CENTER_OPERATOR],
+  },
+  {
+    href: '/response/live-board',
+    label: 'Emergency Response',
+    icon: Radio,
+    roles: [
+      UserRole.SUPER_ADMIN,
+      UserRole.COMMAND_CENTER_OPERATOR,
+      UserRole.RESPONSE_TEAM_LEADER,
+      UserRole.RESOURCE_MANAGER,
+    ],
+  },
+  {
+    href: '/geo/live-map',
+    label: 'Geographic Intel',
+    icon: MapPin,
+    roles: [
+      UserRole.SUPER_ADMIN,
+      UserRole.COMMAND_CENTER_OPERATOR,
+      UserRole.INCIDENT_ANALYST,
+      UserRole.RESPONSE_TEAM_LEADER,
+    ],
+  },
+  {
+    href: '/resources/allocation-board',
+    label: 'Resources',
+    icon: Package,
+    roles: [
+      UserRole.SUPER_ADMIN,
+      UserRole.COMMAND_CENTER_OPERATOR,
+      UserRole.RESOURCE_MANAGER,
+    ],
+  },
+  {
+    href: '/intelligence/live-notifications',
+    label: 'Notifications',
+    icon: Bell,
+    roles: [
+      UserRole.SUPER_ADMIN,
+      UserRole.COMMAND_CENTER_OPERATOR,
+      UserRole.INCIDENT_ANALYST,
+      UserRole.RESPONSE_TEAM_LEADER,
+      UserRole.RESOURCE_MANAGER,
+    ],
+  },
+  { href: '/digital-twin', label: 'Digital Twin', icon: Box, roles: ALL_ROLES },
+  {
+    href: '/simulator',
+    label: 'Scenario Simulator',
+    icon: Play,
+    roles: [UserRole.SUPER_ADMIN, UserRole.COMMAND_CENTER_OPERATOR],
+  },
+  {
+    href: '/system/rendering-lab',
+    label: 'Rendering Lab (24)',
+    icon: Layers,
+    roles: [UserRole.SUPER_ADMIN, UserRole.INCIDENT_ANALYST, UserRole.OBSERVER],
+  },
+  {
+    href: '/system/health',
+    label: 'System Health',
+    icon: Activity,
+    roles: [
+      UserRole.SUPER_ADMIN,
+      UserRole.COMMAND_CENTER_OPERATOR,
+      UserRole.RESOURCE_MANAGER,
+      UserRole.OBSERVER,
+    ],
+  },
+  {
+    href: '/system/academic-review',
+    label: 'Academic Review',
+    icon: GraduationCap,
+    roles: [UserRole.SUPER_ADMIN, UserRole.OBSERVER],
+  },
 ];
 
 export function CommandLayout({ children }: { children: React.ReactNode }) {
@@ -57,7 +145,7 @@ export function CommandLayout({ children }: { children: React.ReactNode }) {
           </div>
         </div>
         <nav className="flex-1 space-y-1 overflow-y-auto p-3">
-          {NAV_ITEMS.map((item) => {
+          {NAV_ITEMS.filter((item) => !user?.role || item.roles.includes(user.role)).map((item) => {
             const Icon = item.icon;
             const active = router.pathname === item.href;
             return (
@@ -94,6 +182,11 @@ export function CommandLayout({ children }: { children: React.ReactNode }) {
             <span className="hidden text-xs text-nexus-muted sm:inline">
               Educational Crisis Simulation Platform
             </span>
+            {user?.role === UserRole.OBSERVER && (
+              <span className="inline-flex items-center rounded-full border border-nexus-warning/40 bg-nexus-warning/10 px-2.5 py-0.5 text-[11px] font-medium text-nexus-warning">
+                Read-Only Observer
+              </span>
+            )}
           </div>
           <div className="flex items-center gap-3">
             {user ? (
