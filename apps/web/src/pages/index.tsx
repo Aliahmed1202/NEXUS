@@ -1,4 +1,10 @@
-import { IncidentContract } from '@nexus/api-contracts';
+import {
+  DeviceContract,
+  IncidentContract,
+  LocationContract,
+  ResourceContract,
+  ResponseTeamContract,
+} from '@nexus/api-contracts';
 import { UserRole } from '@nexus/shared-types';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
@@ -12,6 +18,7 @@ const ROLE_EXPERIENCE: Record<
   {
     title: string;
     subtitle: string;
+    accentBorder: string;
     primaryCta: { href: string; label: string };
     allowedWorkspaces: string[];
   }
@@ -19,6 +26,7 @@ const ROLE_EXPERIENCE: Record<
   [UserRole.SUPER_ADMIN]: {
     title: 'NEXUS Command Center',
     subtitle: 'Full-access platform governance across all 12 domain microservices',
+    accentBorder: 'border-nexus-primary/40 bg-nexus-primary/10 text-nexus-primary',
     primaryCta: { href: '/simulator', label: 'Launch Scenario Simulator' },
     allowedWorkspaces: [
       '/incidents/live',
@@ -32,6 +40,7 @@ const ROLE_EXPERIENCE: Record<
   [UserRole.COMMAND_CENTER_OPERATOR]: {
     title: 'Operations Command Deck',
     subtitle: 'Real-time IoT telemetry, incident triage, and crisis simulation controls',
+    accentBorder: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-400',
     primaryCta: { href: '/iot/live-monitor', label: 'Open Smart IoT Monitor' },
     allowedWorkspaces: [
       '/incidents/live',
@@ -45,6 +54,7 @@ const ROLE_EXPERIENCE: Record<
   [UserRole.RESPONSE_TEAM_LEADER]: {
     title: 'Emergency Dispatch Desk',
     subtitle: 'Coordinate response units, active dispatches, and field routing',
+    accentBorder: 'border-sky-500/40 bg-sky-500/10 text-sky-400',
     primaryCta: { href: '/response/live-board', label: 'Open Dispatch Board' },
     allowedWorkspaces: [
       '/response/live-board',
@@ -56,6 +66,7 @@ const ROLE_EXPERIENCE: Record<
   [UserRole.INCIDENT_ANALYST]: {
     title: 'Incident & Geo Intelligence',
     subtitle: 'Risk scoring, severity analytics, and geospatial incident mapping',
+    accentBorder: 'border-purple-500/40 bg-purple-500/10 text-purple-400',
     primaryCta: { href: '/incidents/live', label: 'Open Incident Intelligence' },
     allowedWorkspaces: [
       '/incidents/live',
@@ -66,6 +77,7 @@ const ROLE_EXPERIENCE: Record<
   [UserRole.RESOURCE_MANAGER]: {
     title: 'Resource & Logistics Hub',
     subtitle: 'Inventory stock levels, emergency allocations, and webhook deliveries',
+    accentBorder: 'border-amber-500/40 bg-amber-500/10 text-amber-400',
     primaryCta: { href: '/resources/allocation-board', label: 'Open Allocation Board' },
     allowedWorkspaces: [
       '/resources/allocation-board',
@@ -76,6 +88,7 @@ const ROLE_EXPERIENCE: Record<
   [UserRole.OBSERVER]: {
     title: 'City Status Overview (Read-Only)',
     subtitle: 'Public telemetry monitoring, 3D Digital Twin, and academic review',
+    accentBorder: 'border-rose-500/40 bg-rose-500/10 text-rose-400',
     primaryCta: { href: '/digital-twin', label: 'View 3D Digital Twin' },
     allowedWorkspaces: ['/digital-twin', '/system/rendering-lab', '/system/academic-review'],
   },
@@ -164,9 +177,38 @@ export default function CommandCenterPage() {
     retry: false,
   });
 
+  const teamsQuery = useQuery({
+    queryKey: ['dashboard-teams'],
+    queryFn: () => apiFetch<ResponseTeamContract[]>('/teams'),
+    enabled: user?.role === UserRole.RESPONSE_TEAM_LEADER,
+    retry: false,
+  });
+
+  const resourcesQuery = useQuery({
+    queryKey: ['dashboard-resources'],
+    queryFn: () => apiFetch<ResourceContract[]>('/resources'),
+    enabled: user?.role === UserRole.RESOURCE_MANAGER,
+    retry: false,
+  });
+
+  const locationsQuery = useQuery({
+    queryKey: ['dashboard-locations'],
+    queryFn: () => apiFetch<LocationContract[]>('/locations'),
+    enabled: user?.role === UserRole.INCIDENT_ANALYST,
+    retry: false,
+  });
+
+  const devicesQuery = useQuery({
+    queryKey: ['dashboard-devices'],
+    queryFn: () => apiFetch<DeviceContract[]>('/devices'),
+    enabled: user?.role === UserRole.COMMAND_CENTER_OPERATOR,
+    retry: false,
+  });
+
   const items = (incidentsQuery.data?.items ?? []).filter((inc) =>
     severityFilter === 'ALL' ? true : inc.severity === severityFilter,
   );
+  const currentRole = user?.role ?? UserRole.SUPER_ADMIN;
 
   return (
     <div className="space-y-6">
@@ -175,7 +217,7 @@ export default function CommandCenterPage() {
           <div className="flex items-center gap-2">
             <h1 className="text-2xl font-bold text-nexus-text">{roleExp.title}</h1>
             {user && (
-              <span className="rounded border border-nexus-primary/40 bg-nexus-primary/10 px-2 py-0.5 text-[11px] font-semibold text-nexus-primary">
+              <span className={`rounded border px-2 py-0.5 text-[11px] font-semibold ${roleExp.accentBorder}`}>
                 {user.role}
               </span>
             )}
@@ -238,7 +280,169 @@ export default function CommandCenterPage() {
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <div className="lg:col-span-2">
+        <div className="space-y-6 lg:col-span-2">
+          {currentRole === UserRole.OBSERVER && (
+            <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-4 text-xs text-amber-300">
+              <strong>Read-Only Observer Mode:</strong> You are viewing live smart-city status as an Observer. Operational mutations (creating incidents, dispatching units, allocating stock) are restricted to authorized operator roles.
+            </div>
+          )}
+
+          {currentRole === UserRole.RESPONSE_TEAM_LEADER && (
+            <Panel
+              title="Response Units & Readiness"
+              action={
+                <Link href="/response/live-board" className="text-xs text-nexus-primary hover:underline">
+                  Manage Dispatches →
+                </Link>
+              }
+            >
+              {!teamsQuery.data || teamsQuery.data.length === 0 ? (
+                <EmptyState message="Loading response teams..." />
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead className="border-b border-nexus-border text-nexus-muted">
+                      <tr>
+                        <th className="py-2 pr-4">Unit</th>
+                        <th className="py-2 pr-4">Type</th>
+                        <th className="py-2 pr-4">Zone</th>
+                        <th className="py-2 pr-4">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-nexus-border/50">
+                      {teamsQuery.data.map((team) => (
+                        <tr key={team.teamId} className="hover:bg-nexus-elevated/40">
+                          <td className="py-2.5 pr-4 font-medium text-nexus-text">{team.name}</td>
+                          <td className="py-2.5 pr-4 text-nexus-muted">{team.type}</td>
+                          <td className="py-2.5 pr-4 font-mono text-nexus-primary">{team.zoneId}</td>
+                          <td className="py-2.5 pr-4">
+                            <StatusBadge status={team.status} />
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </Panel>
+          )}
+
+          {currentRole === UserRole.RESOURCE_MANAGER && (
+            <Panel
+              title="Emergency Resource Inventory"
+              action={
+                <Link href="/resources/allocation-board" className="text-xs text-nexus-primary hover:underline">
+                  Allocate Stock →
+                </Link>
+              }
+            >
+              {!resourcesQuery.data || resourcesQuery.data.length === 0 ? (
+                <EmptyState message="Loading resource inventory..." />
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead className="border-b border-nexus-border text-nexus-muted">
+                      <tr>
+                        <th className="py-2 pr-4">Resource</th>
+                        <th className="py-2 pr-4">Category</th>
+                        <th className="py-2 pr-4">Available</th>
+                        <th className="py-2 pr-4">Reserved</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-nexus-border/50">
+                      {resourcesQuery.data.map((res) => (
+                        <tr key={res.resourceId} className="hover:bg-nexus-elevated/40">
+                          <td className="py-2.5 pr-4 font-medium text-nexus-text">{res.name}</td>
+                          <td className="py-2.5 pr-4 text-nexus-muted">{res.category}</td>
+                          <td className="py-2.5 pr-4 font-mono text-nexus-primary">{res.availableQuantity}</td>
+                          <td className="py-2.5 pr-4 text-nexus-muted">{res.reservedQuantity}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </Panel>
+          )}
+
+          {currentRole === UserRole.INCIDENT_ANALYST && (
+            <Panel
+              title="Monitored City Geo Zones & Risk Weights"
+              action={
+                <Link href="/geo/live-map" className="text-xs text-nexus-primary hover:underline">
+                  Open Live Map →
+                </Link>
+              }
+            >
+              {!locationsQuery.data || locationsQuery.data.length === 0 ? (
+                <EmptyState message="Loading city geo zones..." />
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead className="border-b border-nexus-border text-nexus-muted">
+                      <tr>
+                        <th className="py-2 pr-4">Zone</th>
+                        <th className="py-2 pr-4">Location Hub</th>
+                        <th className="py-2 pr-4">Coordinates [lng, lat]</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-nexus-border/50">
+                      {locationsQuery.data.map((loc) => (
+                        <tr key={loc.locationId} className="hover:bg-nexus-elevated/40">
+                          <td className="py-2.5 pr-4 font-mono text-nexus-primary">{loc.zoneId}</td>
+                          <td className="py-2.5 pr-4 text-nexus-text">{loc.name}</td>
+                          <td className="py-2.5 pr-4 font-mono text-nexus-muted">
+                            {loc.coordinates?.coordinates?.join(', ') ?? '—'}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </Panel>
+          )}
+
+          {currentRole === UserRole.COMMAND_CENTER_OPERATOR && (
+            <Panel
+              title="Live IoT Sensor Fleet (Top 8)"
+              action={
+                <Link href="/iot/live-monitor" className="text-xs text-nexus-primary hover:underline">
+                  Open Telemetry →
+                </Link>
+              }
+            >
+              {!devicesQuery.data || devicesQuery.data.length === 0 ? (
+                <EmptyState message="Loading IoT sensors..." />
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead className="border-b border-nexus-border text-nexus-muted">
+                      <tr>
+                        <th className="py-2 pr-4">Sensor</th>
+                        <th className="py-2 pr-4">Type</th>
+                        <th className="py-2 pr-4">Battery</th>
+                        <th className="py-2 pr-4">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-nexus-border/50">
+                      {devicesQuery.data.slice(0, 8).map((dev) => (
+                        <tr key={dev.deviceId} className="hover:bg-nexus-elevated/40">
+                          <td className="py-2.5 pr-4 font-medium text-nexus-text">{dev.name}</td>
+                          <td className="py-2.5 pr-4 text-nexus-muted">{dev.type}</td>
+                          <td className="py-2.5 pr-4 font-mono text-nexus-primary">{dev.batteryLevel}%</td>
+                          <td className="py-2.5 pr-4">
+                            <StatusBadge status={dev.status} />
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </Panel>
+          )}
+
           <Panel
             title="Live Incident Feed"
             action={
